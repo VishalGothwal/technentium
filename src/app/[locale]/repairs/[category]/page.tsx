@@ -35,7 +35,7 @@ export default async function RepairCategoryPage({ params }: PageProps<"/[locale
   if (!c) notFound();
   const name = localized(locale, c.nameEn, c.nameHi);
   const base = `/${locale}/repairs/${c.slug}`;
-  const book = `/${locale}/repairs/book`;
+  const book = `/${locale}/repairs#devices`;
 
   return (
     <div className="pb-16">
@@ -73,11 +73,7 @@ export default async function RepairCategoryPage({ params }: PageProps<"/[locale
           </section>
         </div>
         <aside className="mt-12 lg:mt-0">
-          <QuickBook
-            className="lg:sticky lg:top-24"
-            initialCategory={c.slug}
-            categories={all.filter((x) => x.brands.length > 0).map((x) => ({ slug: x.slug, name: localized(locale, x.nameEn, x.nameHi), brands: x.brands.map((b) => ({ id: b.id, slug: b.slug, name: b.name })) }))}
-          />
+          <QuickBook className="lg:sticky lg:top-24" href="#brand-title" />
         </aside>
       </div>
 

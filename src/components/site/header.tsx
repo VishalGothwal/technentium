@@ -50,7 +50,7 @@ export async function SiteHeader() {
           title: t("nav.bookRepair"),
           body: t("site.header.bookBody"),
           points: [t("repairFlow.point1"), t("repairFlow.point2"), t("repairFlow.point3")],
-          href: l("/repairs/book"),
+          href: l("/repairs#devices"),
           cta: t("nav.bookRepair"),
         },
       },
@@ -208,7 +208,7 @@ export async function SiteHeader() {
               <CartLink />
             </Suspense>
             <ButtonLink
-              href={l("/repairs/book")}
+              href={l("/repairs#devices")}
               size="sm"
               className="ml-1.5 hidden h-9 rounded-full px-4 font-semibold shadow-[0_6px_16px_-6px_rgba(0,0,0,0.45)] transition hover:-translate-y-px hover:shadow-[0_10px_22px_-8px_rgba(0,0,0,0.5)] sm:inline-flex"
             >
@@ -224,7 +224,7 @@ export async function SiteHeader() {
                 needHelp: t("site.header.needHelp"),
               }}
               book={{
-                href: l("/repairs/book"),
+                href: l("/repairs#devices"),
                 label: t("nav.bookRepair"),
                 body: t("site.header.bookBody"),
               }}

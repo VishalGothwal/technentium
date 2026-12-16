@@ -60,6 +60,20 @@ export function Analytics() {
       });
   }, [consent, pathname, search]);
 
+  // Every tap on a link, button or choice, for traffic and lead reports (tel:/WhatsApp links show as their href).
+  // Only the element's label and link go out, never what was typed into a field.
+  useEffect(() => {
+    if (consent !== "analytics") return;
+    const onClick = (e: MouseEvent) => {
+      const el = (e.target as Element | null)?.closest("a, button, [role=button], label");
+      if (!el) return;
+      const label = (el.getAttribute("aria-label") || (el as HTMLElement).innerText || "").replace(/\s+/g, " ").trim().slice(0, 100);
+      track("tap", { label, link_url: el instanceof HTMLAnchorElement ? el.href : undefined, page_path: window.location.pathname });
+    };
+    document.addEventListener("click", onClick, { capture: true });
+    return () => document.removeEventListener("click", onClick, { capture: true });
+  }, [consent]);
+
   return (
     <>
       {consent === "analytics" && GA_ID && (

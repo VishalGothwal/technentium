@@ -1,5 +1,6 @@
 import "server-only";
 import { MODEL3D_SELECT } from "@/lib/device-3d";
+import { pickEstimate, type EstimateRow } from "@/lib/repair-estimates";
 import { db } from "@/server/db";
 import { getSetting } from "@/server/settings";
 import { resolveDiagnosisFee } from "@/server/modules/pricing/diagnosis-fee";
@@ -33,6 +34,16 @@ export const listIssues = (categoryId: string) =>
     orderBy: [{ sortOrder: "asc" }, { nameEn: "asc" }],
     select: { id: true, slug: true, nameEn: true, nameHi: true, descriptionEn: true, descriptionHi: true },
   });
+
+/** A category's issues with each one's estimated price for this model (same rule as the model page). */
+export async function listIssuesForModel(categoryId: string, modelId: string) {
+  const issues = await listIssues(categoryId);
+  const rows = await db.repairEstimate.findMany({
+    where: { active: true, issueTypeId: { in: issues.map((i) => i.id) }, OR: [{ modelId: null }, { modelId }] },
+    select: { issueTypeId: true, modelId: true, minPaise: true, maxPaise: true },
+  });
+  return issues.map((i) => ({ ...i, estimate: pickEstimate(rows as EstimateRow[], i.id, modelId) }));
+}
 
 export async function checkServiceability(pincode: string) {
   const area = await db.serviceableArea.findUnique({ where: { pincode } });

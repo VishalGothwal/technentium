@@ -9,8 +9,8 @@ import { deviceName } from "@/lib/device-name";
 
 export const repairModelHref = (locale: string, d: Pick<PickedDevice, "slug" | "brand" | "category">) => `/${locale}/repairs/${d.category.slug}/${d.brand.slug}/${d.slug}`;
 
-/** Hero search: type a brand or model, pick a result to open its repair page. Results are plain links. */
-export function RepairDeviceSearch({ className }: { className?: string }) {
+/** Hero search: type a brand or model, pick a result to open its repair page. With `onPick`, results are buttons instead of links. */
+export function RepairDeviceSearch({ className, onPick }: { className?: string; onPick?: (d: PickedDevice) => void }) {
   const { t, locale } = useI18n();
   const listId = useId();
   const [q, setQ] = useState("");
@@ -58,15 +58,31 @@ export function RepairDeviceSearch({ className }: { className?: string }) {
           ) : (
             shown.map((d) => (
               <li key={d.id}>
-                <Link href={repairModelHref(locale, d)} className="flex items-center justify-between gap-3 rounded-lg px-3 py-2.5 hover:bg-surface-muted">
-                  <span className="font-medium">{deviceName(d.brand.name, d.name)}</span>
-                  <span className="text-xs text-muted">{locale === "hi" ? (d.category.nameHi ?? d.category.nameEn) : d.category.nameEn}</span>
-                </Link>
+                {onPick ? (
+                  <button type="button" onClick={() => { setQ(""); onPick(d); }} className={RESULT}>
+                    <ResultText d={d} locale={locale} />
+                  </button>
+                ) : (
+                  <Link href={repairModelHref(locale, d)} className={RESULT}>
+                    <ResultText d={d} locale={locale} />
+                  </Link>
+                )}
               </li>
             ))
           )}
         </ul>
       )}
     </div>
+  );
+}
+
+const RESULT = "flex w-full items-center justify-between gap-3 rounded-lg px-3 py-2.5 text-left hover:bg-surface-muted";
+
+function ResultText({ d, locale }: { d: PickedDevice; locale: string }) {
+  return (
+    <>
+      <span className="font-medium">{deviceName(d.brand.name, d.name)}</span>
+      <span className="text-xs text-muted">{locale === "hi" ? (d.category.nameHi ?? d.category.nameEn) : d.category.nameEn}</span>
+    </>
   );
 }

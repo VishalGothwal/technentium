@@ -19,9 +19,9 @@ export default async function MyBookingsPage() {
 
   return (
     <>
-      <PageHeader title={t("account.bookingsTitle")} actions={<ButtonLink href={`/${locale}/repairs/book`}>{t("nav.bookRepair")}</ButtonLink>} />
+      <PageHeader title={t("account.bookingsTitle")} actions={<ButtonLink href={`/${locale}/repairs#devices`}>{t("nav.bookRepair")}</ButtonLink>} />
       {bookings.length === 0 ? (
-        <EmptyState title={t("account.noBookings")} action={<ButtonLink href={`/${locale}/repairs/book`}>{t("home.cta")}</ButtonLink>} />
+        <EmptyState title={t("account.noBookings")} action={<ButtonLink href={`/${locale}/repairs#devices`}>{t("home.cta")}</ButtonLink>} />
       ) : (
         <ul className="space-y-3">
           {bookings.map((b) => {

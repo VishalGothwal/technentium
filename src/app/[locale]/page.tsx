@@ -4,6 +4,7 @@ import Link from "next/link";
 import { Suspense } from "react";
 import type { Locale } from "@/i18n/config";
 import { getT } from "@/i18n/server";
+import { cn } from "@/lib/cn";
 import { localized } from "@/i18n/translate";
 import { organizationJsonLd, pageMetadata, SITE_NAME, absoluteUrl } from "@/lib/seo";
 import { readStyle } from "@/lib/customization/style";
@@ -17,7 +18,7 @@ import { Skeleton } from "@/components/ui/surface";
 import { RelatedGuides } from "@/components/content/related-guides";
 import { DevicePreview } from "@/components/customization/device-preview";
 import { ProductCard, ProductGrid } from "@/components/shop/product-card";
-import { DeviceTypeTile } from "@/components/repair/blocks";
+import { DEVICE_TILE_ITEM, DEVICE_TILE_LIST, DeviceTypeTile } from "@/components/repair/blocks";
 import { RepairProcess } from "@/components/repair/journey";
 
 export async function generateMetadata(): Promise<Metadata> {
@@ -199,9 +200,9 @@ export default async function HomePage() {
 async function DeviceTiles({ locale }: { locale: Locale }) {
   const nav = await cachedHeaderNav();
   return (
-    <ul className="mt-5 grid grid-cols-3 gap-2 sm:gap-3 lg:grid-cols-5">
+    <ul className={cn("mt-5", DEVICE_TILE_LIST)}>
       {nav.repairs.map((c) => (
-        <li key={c.slug}>
+        <li key={c.slug} className={DEVICE_TILE_ITEM}>
           <DeviceTypeTile href={`/${locale}/repairs/${c.slug}`} slug={c.slug} name={localized(locale, c.nameEn, c.nameHi)} imageId={c.image} />
         </li>
       ))}

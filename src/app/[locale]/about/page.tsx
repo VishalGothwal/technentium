@@ -62,7 +62,7 @@ export default async function AboutPage() {
             <p className="mt-2 leading-relaxed text-white/75">{t("site.about.jaipurBody")}</p>
           </div>
           <div className="flex shrink-0 flex-wrap gap-3">
-            <ButtonLink href={`/${locale}/repairs/book`} variant="inverse" className="rounded-xl">
+            <ButtonLink href={`/${locale}/repairs#devices`} variant="inverse" className="rounded-xl">
               {t("site.about.cta")}
             </ButtonLink>
             <ButtonLink href={`/${locale}/help`} variant="secondary" className="rounded-xl border-white/20 bg-white/10 text-white hover:bg-white/20">

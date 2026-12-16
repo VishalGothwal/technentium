@@ -28,7 +28,8 @@ export type AddressInput = z.infer<typeof addressSchema>;
 export const bookingSchema = z
   .object({
     modelId: z.string().min(1, "validation.required"),
-    issueTypeIds: z.array(z.string().min(1)).min(1, "validation.issues").max(8),
+    // May be empty when the customer describes an unlisted problem instead ("Other problem").
+    issueTypeIds: z.array(z.string().min(1)).max(8),
     description: z.string().trim().max(2000).optional().default(""),
     attachmentIds: z.array(z.string()).max(6, "validation.maxPhotos").default([]),
     handoverMethod: z.enum(HANDOVER_METHODS),
@@ -40,6 +41,9 @@ export const bookingSchema = z
     acceptPolicy: z.literal(true, { error: "validation.acceptPolicy" }),
   })
   .superRefine((v, ctx) => {
+    if (v.issueTypeIds.length === 0 && v.description.length < 3) {
+      ctx.addIssue({ code: "custom", path: ["issueTypeIds"], message: "validation.issues" });
+    }
     if (METHODS_NEEDING_ADDRESS.includes(v.handoverMethod) && !v.address) {
       ctx.addIssue({ code: "custom", path: ["address"], message: "validation.address" });
     }

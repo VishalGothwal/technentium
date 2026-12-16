@@ -1,7 +1,7 @@
 "use client";
 import Link from "next/link";
-import { useEffect, useId, useState } from "react";
-import { Check, Phone } from "lucide-react";
+import { useEffect, useState } from "react";
+import { Check, Phone, Plus } from "lucide-react";
 import { WhatsAppIcon } from "@/components/ui/whatsapp-icon";
 import { useI18n } from "@/i18n/client";
 import { apiFetch } from "@/lib/api-client";
@@ -15,6 +15,9 @@ export type PickerService = { id: string; slug: string; name: string; descriptio
 type Fee = { feePaise: number; waivedIfApproved: boolean } | null;
 
 const MAX_NOTES = 500;
+
+/** "₹1,299 – ₹4,999", or one price when there is no upper bound. */
+export const priceRange = (e: Estimate, locale: string) => (e.maxPaise ? `${formatPaise(e.minPaise, locale)} – ${formatPaise(e.maxPaise, locale)}` : formatPaise(e.minPaise, locale));
 
 /**
  * Model page body: service cards with estimated prices, and a "repair list" summary with the estimated total,
@@ -35,6 +38,9 @@ export function ServicePicker({
   const [selected, setSelected] = useState<string[]>([]);
   const [notes, setNotes] = useState("");
   const [notesOpen, setNotesOpen] = useState(false);
+  // "Other problem": typed by the customer, priced after diagnosis.
+  const [otherOn, setOtherOn] = useState(false);
+  const [otherText, setOtherText] = useState("");
   const [fee, setFee] = useState<{ key: string; fee: Fee } | null>(null);
 
   const chosen = services.filter((s) => selected.includes(s.id));
@@ -55,13 +61,17 @@ export function ServicePicker({
   }, [feeKey, modelId, locale]);
 
   const toggle = (id: string) => setSelected((s) => (s.includes(id) ? s.filter((x) => x !== id) : [...s, id]));
+  const otherReady = otherOn && otherText.trim().length >= 3;
+  const bookable = selected.length > 0 || otherReady;
   const params = new URLSearchParams({ model: modelId, issues: selected.join(",") });
-  if (notes.trim()) params.set("notes", notes.trim().slice(0, MAX_NOTES));
+  if (otherOn) params.set("other", "1");
+  const allNotes = [otherOn ? otherText.trim() : "", notes.trim()].filter(Boolean).join("\n");
+  if (allNotes) params.set("notes", allNotes.slice(0, MAX_NOTES));
   const bookHref = `/${locale}/repairs/book?${params}`;
-  const range = (min: number, max: number | null) => (max ? `${formatPaise(min, locale)} – ${formatPaise(max, locale)}` : formatPaise(min, locale));
+  const range = (min: number, max: number | null) => priceRange({ minPaise: min, maxPaise: max }, locale);
 
   const bookButton = (extra?: string, disabledLabel = t("repairFlow.checkout")) =>
-    selected.length ? (
+    bookable ? (
       <Link href={bookHref} className={cn("flex h-12 items-center justify-center gap-2 rounded-lg bg-primary font-semibold text-primary-foreground hover:bg-primary-hover", extra)}>
         {t("repairFlow.checkout")} <span aria-hidden>→</span>
       </Link>
@@ -77,13 +87,30 @@ export function ServicePicker({
         <h2 id="pick-title" className="text-lg font-semibold">
           {t("repairFlow.pickServices")}
         </h2>
-        <ul className="mt-4 grid gap-3 sm:grid-cols-2 xl:grid-cols-3">
+        <ul className="mt-4 grid grid-cols-3 gap-x-2 gap-y-3 sm:gap-3 xl:grid-cols-4">
           {services.map((s) => (
             <li key={s.id}>
               <ServiceCard service={s} active={selected.includes(s.id)} onToggle={() => toggle(s.id)} price={s.estimate ? range(s.estimate.minPaise, s.estimate.maxPaise) : null} />
             </li>
           ))}
+          <li>
+            <OtherCard active={otherOn} onToggle={() => setOtherOn((o) => !o)} />
+          </li>
         </ul>
+        {otherOn && (
+          <label className="mt-3 block rounded-2xl border border-dashed border-success bg-success-soft/40 p-3 text-sm">
+            <span className="mb-1 block font-semibold">{t("repairFlow.otherTitle")}</span>
+            <textarea
+              autoFocus
+              value={otherText}
+              onChange={(e) => setOtherText(e.target.value)}
+              maxLength={300}
+              rows={2}
+              placeholder={t("repairFlow.otherPlaceholder")}
+              className="w-full rounded-lg border border-border bg-surface px-3 py-2 text-base sm:text-sm"
+            />
+          </label>
+        )}
       </section>
 
       <aside aria-labelledby="list-title" className="lg:sticky lg:top-24 lg:self-start">
@@ -93,7 +120,7 @@ export function ServicePicker({
             {t("repairFlow.repairList")}
           </h2>
           <div className="min-h-0 space-y-4 overflow-y-auto overscroll-contain p-4">
-            {chosen.length === 0 ? (
+            {chosen.length === 0 && !otherOn ? (
               <div className="rounded-lg border border-dashed border-border px-3 py-4 text-center">
                 <p className="text-sm font-semibold">{t("repairFlow.noneSelected")}</p>
                 <p className="mt-0.5 text-xs text-muted">{t("repairFlow.noneSelectedHint")}</p>
@@ -106,6 +133,15 @@ export function ServicePicker({
                     <span className="shrink-0 text-right font-medium tabular-nums">{s.estimate ? range(s.estimate.minPaise, s.estimate.maxPaise) : t("repairFlow.noEstimate")}</span>
                   </li>
                 ))}
+                {otherOn && (
+                  <li className="flex items-start justify-between gap-3 py-2">
+                    <span className="min-w-0">
+                      {t("repairFlow.otherTitle")}
+                      {otherText.trim() && <span className="block truncate text-xs text-muted">{otherText.trim()}</span>}
+                    </span>
+                    <span className="shrink-0 text-right text-muted">{t("repairFlow.noEstimate")}</span>
+                  </li>
+                )}
               </ul>
             )}
 
@@ -197,44 +233,93 @@ export function ServicePicker({
   );
 }
 
-function ServiceCard({ service: s, active, onToggle, price }: { service: PickerService; active: boolean; onToggle: () => void; price: string | null }) {
+/**
+ * Quick-commerce style repair tile: a soft picture well with the ADD button sitting on its lower edge,
+ * then name and estimated price. Three a row on phones. The whole tile toggles; ADD stays the keyboard
+ * and screen-reader control.
+ */
+function Tile({
+  active,
+  onToggle,
+  iconSlug,
+  name,
+  addLabel,
+  dashed,
+  children,
+}: {
+  active: boolean;
+  onToggle: () => void;
+  iconSlug: string;
+  name: string;
+  addLabel: string;
+  dashed?: boolean;
+  children: React.ReactNode;
+}) {
   const { t } = useI18n();
-  const [open, setOpen] = useState(false);
-  const descId = useId();
   return (
-    <div className={cn("flex h-full flex-col rounded-xl border bg-surface p-4 transition", active ? "border-primary ring-2 ring-primary/20" : "border-border")}>
-      <div className="flex items-start gap-3">
-        <IssueIcon slug={s.slug} className="size-11 shrink-0 text-foreground" />
-        <div className="min-w-0">
-          <h3 className="text-[0.95rem] leading-snug font-bold">{s.name}</h3>
-          {s.description && (
-            <p id={descId} className={cn("mt-1 text-xs text-muted", !open && "line-clamp-2")}>
-              {s.description}
-            </p>
-          )}
-          {s.description && s.description.length > 70 && (
-            <button type="button" onClick={() => setOpen((o) => !o)} aria-expanded={open} aria-controls={descId} className="text-xs font-semibold text-primary italic hover:underline">
-              {open ? t("repairFlow.readLess") : t("repairFlow.readMore")}
-            </button>
-          )}
-        </div>
-      </div>
-      <div className="mt-auto flex items-end justify-between gap-2 pt-4">
-        <div>
-          <p className="text-[0.7rem] font-medium tracking-wide text-muted uppercase">{price ? t("repairFlow.estimated") : " "}</p>
-          <p className={cn("font-bold tabular-nums", price ? "text-primary" : "text-sm text-muted")}>{price ?? t("repairFlow.noEstimate")}</p>
-        </div>
+    <div
+      onClick={onToggle}
+      className={cn(
+        "flex h-full cursor-pointer flex-col rounded-2xl border bg-surface p-2 transition duration-200 sm:p-2.5",
+        active ? "border-success shadow-md" : cn("sm:hover:-translate-y-0.5 sm:hover:shadow-lg", dashed ? "border-dashed border-foreground/30" : "border-border"),
+      )}
+    >
+      <div className={cn("relative flex aspect-[5/4] items-center justify-center rounded-xl transition", active ? "bg-success-soft" : "bg-surface-muted")}>
+        <IssueIcon slug={iconSlug} className="size-10 text-foreground sm:size-14" />
         <button
           type="button"
-          onClick={onToggle}
+          onClick={(e) => {
+            e.stopPropagation();
+            onToggle();
+          }}
           aria-pressed={active}
-          aria-label={active ? t("repairFlow.removeService", { service: s.name }) : t("repairFlow.addService", { service: s.name })}
-          className={cn("h-8 shrink-0 rounded-full px-4 text-xs font-bold transition", active ? "bg-primary text-white" : "border border-primary text-primary hover:bg-primary hover:text-white")}
+          aria-label={addLabel}
+          className={cn(
+            "absolute right-1.5 -bottom-3.5 inline-flex h-8 min-w-[4.25rem] items-center justify-center gap-1 rounded-lg border px-2.5 text-xs font-extrabold tracking-wide uppercase shadow-sm transition sm:right-2",
+            active ? "border-success bg-success text-white" : "border-success bg-surface text-success hover:bg-success-soft",
+          )}
         >
-          {active ? `✓ ${t("repairFlow.added")}` : `${t("repairFlow.add")} +`}
+          {active ? (
+            <>
+              <Check aria-hidden className="size-3.5" strokeWidth={3} /> {t("repairFlow.added")}
+            </>
+          ) : (
+            <>
+              {t("repairFlow.add")} <Plus aria-hidden className="size-3.5" strokeWidth={3} />
+            </>
+          )}
         </button>
       </div>
+      <div className="flex flex-1 flex-col px-0.5 pt-5">
+        <h3 className="line-clamp-2 text-[0.8rem] leading-snug font-semibold sm:text-sm">{name}</h3>
+        {children}
+      </div>
     </div>
+  );
+}
+
+export function ServiceCard({ service: s, active, onToggle, price }: { service: Pick<PickerService, "slug" | "name" | "description">; active: boolean; onToggle: () => void; price: string | null }) {
+  const { t } = useI18n();
+  return (
+    <Tile active={active} onToggle={onToggle} iconSlug={s.slug} name={s.name} addLabel={active ? t("repairFlow.removeService", { service: s.name }) : t("repairFlow.addService", { service: s.name })}>
+      {s.description && <p className="mt-1 hidden text-xs text-muted sm:line-clamp-2">{s.description}</p>}
+      <div className="mt-auto pt-1.5">
+        {price && <p className="text-[0.65rem] font-medium tracking-wide text-muted uppercase">{t("repairFlow.estimated")}</p>}
+        <p className={cn("text-[0.8rem] leading-tight font-bold tabular-nums sm:text-sm", !price && "font-medium text-muted")}>{price ?? t("repairFlow.noEstimate")}</p>
+      </div>
+    </Tile>
+  );
+}
+
+/** The last tile: a problem that isn't listed; the customer describes it in a box next to the grid. */
+export function OtherCard({ active, onToggle }: { active: boolean; onToggle: () => void }) {
+  const { t } = useI18n();
+  const name = t("repairFlow.otherTitle");
+  return (
+    <Tile active={active} onToggle={onToggle} iconSlug="other" name={name} dashed addLabel={t(active ? "repairFlow.removeService" : "repairFlow.addService", { service: name })}>
+      <p className="mt-1 hidden text-xs text-muted sm:line-clamp-2">{t("repairFlow.otherBody")}</p>
+      <p className="mt-auto pt-1.5 text-[0.8rem] font-medium text-muted sm:text-sm">{t("repairFlow.noEstimate")}</p>
+    </Tile>
   );
 }
 

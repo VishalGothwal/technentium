@@ -1,17 +1,16 @@
 import type { Metadata } from "next";
 import { Suspense } from "react";
 import { getT } from "@/i18n/server";
+import { cn } from "@/lib/cn";
 import { localized } from "@/i18n/translate";
 import type { Locale } from "@/i18n/config";
 import { pageMetadata } from "@/lib/seo";
 import { HANDOVER_METHODS } from "@/lib/schemas/repair";
 import { categoryCoverImages, listRepairCatalogue } from "@/server/modules/catalog/repair-pages.service";
-import { cachedHeaderNav } from "@/server/modules/catalog/nav.cached";
 import { Skeleton } from "@/components/ui/surface";
 import { RelatedGuides } from "@/components/content/related-guides";
 import { RepairDeviceSearch } from "@/components/repair/device-search";
-import { QuickBook } from "@/components/repair/quick-book";
-import { BrandGrid, DeviceTypeTile, RepairFaq, SectionTitle, ServiceRail, WhyUs } from "@/components/repair/blocks";
+import { BrandGrid, DEVICE_TILE_ITEM, DEVICE_TILE_LIST, DeviceTypeTile, RepairFaq, SectionTitle, ServiceRail, WhyUs } from "@/components/repair/blocks";
 import { RepairJourney } from "@/components/repair/journey";
 
 export async function generateMetadata(): Promise<Metadata> {
@@ -24,33 +23,20 @@ export default async function RepairsPage() {
   const points = [t("repairFlow.point1"), t("repairFlow.point2"), t("repairFlow.point3")];
   return (
     <div className="pb-16">
-      {/* Hero: quick booking card beside the headline */}
-      <section className="border-b border-border bg-surface-muted">
-        <div className="mx-auto grid max-w-6xl gap-8 px-4 py-10 md:grid-cols-[22rem_1fr] md:items-center md:gap-12 md:py-14 lg:grid-cols-[24rem_1fr]">
-          <div className="md:order-2">
+      {/* Hero: short headline and search; the device tiles below share its band so they sit on the first screen */}
+      <section className="bg-surface-muted">
+        <div className="mx-auto flex max-w-6xl flex-col gap-5 px-4 pt-8 md:flex-row md:items-end md:justify-between md:gap-10 md:pt-12">
+          <div>
             <p className="text-xs font-semibold tracking-[0.16em] text-muted uppercase">{t("repairFlow.heroEyebrow")}</p>
-            <h1 className="mt-3 text-4xl leading-[1.1] font-bold tracking-tight sm:text-5xl">{t("repairFlow.heroTitle")}</h1>
-            <span aria-hidden className="mt-5 block h-0.5 w-10 bg-foreground" />
-            <p className="mt-5 max-w-xl text-lg leading-relaxed text-muted">{t("repairFlow.heroBody")}</p>
-            <ul className="mt-5 flex flex-wrap gap-2 text-xs font-semibold">
-              {points.map((p) => (
-                <li key={p} className="rounded-full border border-border bg-surface px-3 py-1.5">
-                  ✓ {p}
-                </li>
-              ))}
-            </ul>
-            <RepairDeviceSearch className="mt-6 max-w-md" />
+            <h1 className="mt-2 text-3xl leading-[1.1] font-bold tracking-tight sm:text-5xl">{t("repairFlow.heroTitle")}</h1>
+            <p className="mt-3 hidden max-w-xl text-lg leading-relaxed text-muted sm:block">{t("repairFlow.heroBody")}</p>
           </div>
-          <div className="md:order-1">
-            <Suspense fallback={<Skeleton className="h-80 rounded-2xl" />}>
-              <HeroBooking />
-            </Suspense>
-          </div>
+          <RepairDeviceSearch className="w-full shrink-0 md:max-w-md" />
         </div>
       </section>
 
       <Suspense fallback={<CatalogueSkeleton />}>
-        <Catalogue locale={locale} />
+        <Catalogue locale={locale} points={points} />
       </Suspense>
 
       <RepairJourney t={t} />
@@ -81,12 +67,7 @@ export default async function RepairsPage() {
 }
 
 /** Device types, then services and brands for the first (phone) category. */
-async function HeroBooking() {
-  const [{ locale }, nav] = await Promise.all([getT(), cachedHeaderNav()]);
-  return <QuickBook categories={nav.repairs.map((c) => ({ slug: c.slug, name: localized(locale, c.nameEn, c.nameHi), brands: c.brands }))} />;
-}
-
-async function Catalogue({ locale }: { locale: Locale }) {
+async function Catalogue({ locale, points }: { locale: Locale; points: string[] }) {
   const { t } = await getT();
   const [categories, covers] = await Promise.all([listRepairCatalogue(), categoryCoverImages()]);
   const lead = categories[0];
@@ -94,15 +75,26 @@ async function Catalogue({ locale }: { locale: Locale }) {
   const catHref = (slug: string) => `/${locale}/repairs/${slug}`;
   return (
     <>
-      <section className="mx-auto mt-12 max-w-6xl px-4" aria-labelledby="devices-title">
-        <SectionTitle id="devices-title">{t("repairFlow.devicesTitle")}</SectionTitle>
-        <ul className="mt-5 grid grid-cols-3 gap-2 sm:gap-3 lg:grid-cols-5">
-          {categories.map((c) => (
-            <li key={c.id}>
-              <DeviceTypeTile href={catHref(c.slug)} slug={c.slug} name={localized(locale, c.nameEn, c.nameHi)} imageId={covers.get(c.id)} />
-            </li>
-          ))}
-        </ul>
+      <section id="devices" className="scroll-mt-24 border-b border-border bg-surface-muted" aria-labelledby="devices-title">
+        <div className="mx-auto max-w-6xl px-4 pt-7 pb-8 md:pt-10 md:pb-12">
+          <SectionTitle id="devices-title" className="text-xl sm:text-2xl">
+            {t("repairFlow.devicesTitle")}
+          </SectionTitle>
+          <ul className={cn("mt-4", DEVICE_TILE_LIST)}>
+            {categories.map((c) => (
+              <li key={c.id} className={DEVICE_TILE_ITEM}>
+                <DeviceTypeTile href={catHref(c.slug)} slug={c.slug} name={localized(locale, c.nameEn, c.nameHi)} imageId={covers.get(c.id)} />
+              </li>
+            ))}
+          </ul>
+          <ul className="mt-5 flex flex-wrap gap-2 text-xs font-semibold">
+            {points.map((p) => (
+              <li key={p} className="rounded-full border border-border bg-surface px-3 py-1.5">
+                ✓ {p}
+              </li>
+            ))}
+          </ul>
+        </div>
       </section>
 
       <section className="mx-auto mt-12 max-w-6xl px-4" aria-labelledby="services-title">
@@ -126,10 +118,12 @@ async function Catalogue({ locale }: { locale: Locale }) {
 
 function CatalogueSkeleton() {
   return (
-    <div className="mx-auto mt-12 grid max-w-6xl grid-cols-2 gap-3 px-4 sm:grid-cols-5">
-      {Array.from({ length: 5 }, (_, i) => (
-        <Skeleton key={i} className="h-36 rounded-xl" />
-      ))}
+    <div className="bg-surface-muted">
+      <div className="mx-auto grid max-w-6xl grid-cols-3 gap-3 px-4 pt-7 pb-8 lg:grid-cols-5">
+        {Array.from({ length: 5 }, (_, i) => (
+          <Skeleton key={i} className="h-36 rounded-xl" />
+        ))}
+      </div>
     </div>
   );
 }

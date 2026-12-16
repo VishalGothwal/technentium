@@ -23,7 +23,7 @@ export default async function GuidePage() {
           </li>
         ))}
       </ol>
-      <ButtonLink href={`/${locale}/repairs/book`} className="mt-8">
+      <ButtonLink href={`/${locale}/repairs#devices`} className="mt-8">
         {t("home.cta")}
       </ButtonLink>
     </div>

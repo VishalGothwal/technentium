@@ -132,7 +132,7 @@ export default async function ProtectionLandingPage() {
             <p className="font-display text-2xl font-bold">{t("shop.repairCtaTitle")}</p>
             <p className="text-sm text-white/75">{t("shop.repairCtaBody")}</p>
           </div>
-          <Link href={`/${locale}/repairs/book`} className={SOLID_LINK}>
+          <Link href={`/${locale}/repairs#devices`} className={SOLID_LINK}>
             {t("shop.repairCta")}
           </Link>
         </div>

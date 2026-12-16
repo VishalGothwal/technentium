@@ -130,7 +130,7 @@ async function SpecDetail({
               {t("specs.protectThis")}
             </Link>
             <Link
-              href={`/${locale}/repairs/book`}
+              href={`/${locale}/repairs#devices`}
               className="inline-flex h-11 items-center rounded-lg border border-white/30 px-5 text-sm font-semibold hover:bg-white/10"
             >
               {t("specs.repairThis")}

@@ -13,7 +13,7 @@ export async function SiteFooter() {
       title: t("site.footer.services"),
       links: [
         [l("/repairs"), t("nav.repairs")],
-        [l("/repairs/book"), t("site.footer.bookRepair")],
+        [l("/repairs#devices"), t("site.footer.bookRepair")],
         [l("/track"), t("site.footer.track")],
         [l("/guide"), t("site.footer.guide")],
       ],

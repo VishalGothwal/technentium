@@ -15,7 +15,7 @@ const CALLOUT_STYLES = {
   info: { box: "border-info/30 bg-info-soft", icon: "text-info", path: "M12 16v-4m0-4h.01M22 12a10 10 0 1 1-20 0 10 10 0 0 1 20 0z" },
 } as const;
 
-const CTA_HREF = { repair: "/repairs/book", protection: "/protection", customize: "/customize", specs: "/compare" } as const;
+const CTA_HREF = { repair: "/repairs#devices", protection: "/protection", customize: "/customize", specs: "/compare" } as const;
 
 /**
  * Editorial block renderer for articles (FR-CMS-02). Typography is tuned for long-form reading:

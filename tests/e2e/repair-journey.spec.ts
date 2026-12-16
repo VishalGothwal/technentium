@@ -12,26 +12,24 @@ async function bookThroughWizard(page: import("@playwright/test").Page) {
   await page.goto("/en/repairs/book");
   await page.getByRole("radio", { name: "Mobile phone" }).check();
   await page.getByRole("radio", { name: "Apple" }).check();
-  await page.getByRole("radio", { name: "iPhone 13" }).check();
-  await page.getByRole("button", { name: "Continue" }).click();
-
-  await page.getByRole("checkbox", { name: "Broken or cracked screen" }).check();
-  await page.getByRole("button", { name: "Continue" }).click();
-
+  // Picking the model folds the device pickers and shows the problem list on the same step.
+  await page.getByRole("radio", { name: "iPhone 13" }).click();
+  await page.getByRole("button", { name: "Add Broken or cracked screen" }).click();
   await page.getByLabel("Describe the problem").fill("Dropped it; the screen is cracked across the top.");
   await page.getByRole("button", { name: "Continue" }).click();
 
-  await page.getByRole("radio", { name: /Pickup & drop/ }).check();
-  await page.getByRole("button", { name: "Continue" }).click();
-
+  // Handover and address share a step.
+  await page.getByRole("radio", { name: /Pickup & drop/ }).check({ force: true });
+  const edit = page.getByRole("button", { name: "Edit" });
+  if (await edit.isVisible()) await edit.click();
   await page.getByLabel(/^Name/).fill("E2E Customer");
   await page.getByLabel(/^Mobile number/).fill("9876543210");
   await page.getByLabel(/House \/ flat, street/).fill("12 MI Road, near GPO");
   await page.getByLabel(/^Pincode/).fill("302001");
   await page.getByRole("button", { name: "Continue" }).click();
 
-  await page.locator('input[name="slot"]:not([disabled])').first().check({ force: true });
-  await page.getByRole("button", { name: "Continue" }).click();
+  // Picking a time moves on to Confirm by itself.
+  await page.locator('input[name="slot"]:not([disabled])').first().click({ force: true });
 
   await expect(page.getByText("Diagnosis fee", { exact: true })).toBeVisible();
   await page.getByRole("checkbox", { name: /I have read the/ }).check();

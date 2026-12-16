@@ -148,9 +148,6 @@
     "quickBook": {
       "title": "Book a repair",
       "body": "Pick your device. We'll take it from there.",
-      "device": "Device",
-      "brand": "Brand",
-      "model": "Model",
       "cta": "Book now",
       "pickup": "Pickup & drop in Jaipur",
       "approve": "Approve the price first"

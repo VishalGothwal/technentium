@@ -85,15 +85,22 @@ const TYPE_COVERS: Record<string, string> = {
   audio: "/devices/audio.png",
 };
 
+/** Device tiles: 3 a row on phones with a centred last row (no empty slot), 5 a row from tablet width. */
+export const DEVICE_TILE_LIST = "flex flex-wrap justify-center gap-2 sm:gap-3";
+export const DEVICE_TILE_ITEM = "basis-[calc((100%-1rem)/3)] sm:basis-[calc((100%-3rem)/5)]";
+
+/** A device type's picture: a model's photo, else the stock photo (undefined → draw the outline). */
+export const deviceCoverSrc = (slug: string, imageId?: string | null) => (imageId ? mediaUrl(imageId) : TYPE_COVERS[slug]);
+
 /** A device type (phone, tablet…): a model's photo, else the stock photo, else the drawn outline. */
 export function DeviceTypeTile({ href, slug, name, imageId }: { href: string; slug: string; name: string; imageId?: string | null }) {
-  const src = imageId ? mediaUrl(imageId) : TYPE_COVERS[slug];
+  const src = deviceCoverSrc(slug, imageId);
   return (
-    <Link href={href} className={cn(TILE, "h-32 px-2 pt-3 pb-2.5 sm:h-40 sm:px-3 sm:pt-4 sm:pb-3")}>
+    <Link href={href} className={cn(TILE, "group h-32 px-2 pt-3 pb-2.5 sm:h-40 sm:px-3 sm:pt-4 sm:pb-3")}>
       <span className="flex h-16 w-full items-center justify-center sm:h-24">
         {src ? (
           // eslint-disable-next-line @next/next/no-img-element -- media route redirects to signed storage URLs
-          <img src={src} alt="" loading="lazy" decoding="async" className="h-full w-full object-contain" />
+          <img src={src} alt="" loading="lazy" decoding="async" className="h-full w-full object-contain transition-transform duration-300 group-hover:scale-105" />
         ) : (
           <DeviceArt category={slug} className="size-16 text-foreground" />
         )}

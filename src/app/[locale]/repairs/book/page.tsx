@@ -6,6 +6,7 @@ import { getSession } from "@/server/auth/session";
 import { isDeliverableEmail } from "@/server/providers/email";
 import { getDeviceModel, listIssues } from "@/server/modules/catalog/catalog.service";
 import { lastBookingContact } from "@/server/modules/repairs/booking.service";
+import { cachedHeaderNav } from "@/server/modules/catalog/nav.cached";
 import { nationalDigits } from "@/lib/phone";
 import { PageSkeleton } from "@/components/ui/surface";
 import { BookingWizard, type BookingPrefill } from "./wizard";
@@ -18,7 +19,7 @@ export async function generateMetadata(): Promise<Metadata> {
 type SearchParams = PageProps<"/[locale]/repairs/book">["searchParams"];
 const one = (v: string | string[] | undefined) => (Array.isArray(v) ? v[0] : v)?.trim() || undefined;
 
-/** `?model=&issues=a,b&notes=` from a repair model page; ignored unless the model exists and the issues belong to it. */
+/** `?model=&issues=a,b&other=1&notes=` from a repair model page; ignored unless the model exists and the issues belong to it. */
 async function readPrefill(searchParams: SearchParams): Promise<BookingPrefill | null> {
   const sp = await searchParams;
   const modelId = one(sp.model)?.slice(0, 40);
@@ -32,12 +33,13 @@ async function readPrefill(searchParams: SearchParams): Promise<BookingPrefill |
     modelId: model.id,
     modelName: model.name,
     issueTypeIds: (one(sp.issues) ?? "").split(",").filter((id) => valid.has(id)),
+    otherProblem: one(sp.other) === "1",
     description: (one(sp.notes) ?? "").slice(0, 500),
   };
 }
 
 async function WizardWithSession({ searchParams }: { searchParams: SearchParams }) {
-  const [session, prefill] = await Promise.all([getSession(), readPrefill(searchParams)]);
+  const [session, prefill, nav] = await Promise.all([getSession(), readPrefill(searchParams), cachedHeaderNav()]);
   const user = session?.user as { id: string; name?: string; phoneNumber?: string | null; email?: string } | undefined;
   // Returning customers: reuse what they entered last time so nothing is typed twice.
   const last = user ? await lastBookingContact(user.id) : null;
@@ -48,6 +50,7 @@ async function WizardWithSession({ searchParams }: { searchParams: SearchParams 
       key={user?.id ?? "guest"}
       initialSignedIn={!!session}
       prefill={prefill}
+      covers={Object.fromEntries(nav.repairs.map((c) => [c.slug, c.image]))}
       defaults={{
         contactName: last?.contactName || accountName,
         contactPhone: nationalDigits(user?.phoneNumber ?? last?.contactPhone ?? ""),
