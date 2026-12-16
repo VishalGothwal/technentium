@@ -3,6 +3,7 @@ import { z } from "zod";
 import { audit } from "@/server/audit";
 import { db } from "@/server/db";
 import { AppError, notFound } from "@/server/errors";
+import { istNow } from "@/server/modules/catalog/catalog.service";
 import { assertCan, can, type Actor } from "@/server/rbac/actor";
 import { getAllSettings, parseSetting, SETTINGS, type SettingKey } from "@/server/settings";
 import { parse } from "@/server/validation";
@@ -98,6 +99,33 @@ export async function generateSlots(actor: Actor | null, raw: unknown) {
     await audit(tx, actor, { action: "settings.slots.generate", entityType: "AppointmentSlot", entityId: input.fromDate, after: { ...input, created } });
   });
   return { created };
+}
+
+/**
+ * Daily cron: keep the next 21 days bookable. Each new day repeats the open slots of the latest same weekday
+ * in the last two scheduled weeks, so the Owner's windows, capacity and closed days carry over.
+ * Days up to the last scheduled one are never touched.
+ */
+export async function extendSlots(nowIst = istNow()) {
+  const DAY = 86_400_000;
+  const today = Math.floor(nowIst / DAY) * DAY;
+  const end = today + 21 * DAY;
+  const last = await db.appointmentSlot.findFirst({ where: { date: { lt: new Date(end) } }, orderBy: { date: "desc" }, select: { date: true } });
+  if (!last) return 0;
+
+  const recent = await db.appointmentSlot.findMany({
+    where: { active: true, date: { gt: new Date(last.date.getTime() - 14 * DAY), lte: last.date } },
+    orderBy: { date: "asc" },
+  });
+  const latestDate = new Map(recent.map((s) => [s.date.getUTCDay(), s.date.getTime()]));
+  const data = [];
+  for (let day = Math.max(today, last.date.getTime() + DAY); day < end; day += DAY) {
+    const date = new Date(day);
+    for (const s of recent) {
+      if (s.date.getTime() === latestDate.get(date.getUTCDay())) data.push({ date, startTime: s.startTime, endTime: s.endTime, capacity: s.capacity });
+    }
+  }
+  return (await db.appointmentSlot.createMany({ data, skipDuplicates: true })).count;
 }
 
 export async function listSlots(actor: Actor | null, days = 21) {
