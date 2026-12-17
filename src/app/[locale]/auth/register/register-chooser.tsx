@@ -13,14 +13,18 @@ import { RegisterForm } from "./register-form";
 export function RegisterChooser() {
   const { t } = useI18n();
   const methods = useAuthMethods();
-  const [withEmail, setWithEmail] = useState(!methods.phoneOtp && !methods.google);
+  const quick = methods.phoneOtp || methods.google;
+  const [withEmail, setWithEmail] = useState(!quick);
   if (!methods.signUp) return <Alert tone="warning">{t("auth.signUpOff")}</Alert>;
-  return withEmail && methods.emailPassword ? (
+  // With no quick method on, the email form is the only way in, so never show the "unavailable" panel instead.
+  return (withEmail || !quick) && methods.emailPassword ? (
     <div className="space-y-4">
       <RegisterForm />
-      <button type="button" onClick={() => setWithEmail(false)} className="block w-full text-center text-sm font-medium text-muted hover:text-foreground hover:underline">
-        {t("auth.usePhone")}
-      </button>
+      {quick && (
+        <button type="button" onClick={() => setWithEmail(false)} className="block w-full text-center text-sm font-medium text-muted hover:text-foreground hover:underline">
+          {t("auth.usePhone")}
+        </button>
+      )}
     </div>
   ) : (
     <div className="space-y-4">

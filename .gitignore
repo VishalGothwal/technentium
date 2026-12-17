@@ -54,3 +54,9 @@ next-env.d.ts
 /coverage/
 
 !.env.test
+
+# cloudflare (opennext build output, wrangler state, local secrets)
+/.open-next/
+/.wrangler/
+.dev.vars*
+cloudflare-env.d.ts

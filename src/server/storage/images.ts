@@ -1,7 +1,8 @@
 import "server-only";
 import { randomUUID } from "node:crypto";
+import { getCloudflareContext } from "@opennextjs/cloudflare";
 import { fileTypeFromBuffer } from "file-type";
-import sharp from "sharp";
+import { onWorkers } from "@/server/db";
 import { AppError } from "@/server/errors";
 
 // Vercel refuses request bodies over 4.5 MB before our code runs, so the limit must stay under that.
@@ -24,11 +25,7 @@ export async function processImageUpload(input: Buffer, prefix: string): Promise
 
   let out: { data: Buffer; info: { width: number; height: number } };
   try {
-    out = await sharp(input, { limitInputPixels: 40_000_000 })
-      .rotate() // honour orientation before metadata is dropped
-      .resize({ width: MAX_IMAGE_EDGE, height: MAX_IMAGE_EDGE, fit: "inside", withoutEnlargement: true })
-      .webp({ quality: 82 })
-      .toBuffer({ resolveWithObject: true });
+    out = onWorkers ? await reencodeOnCloudflare(input) : await reencodeWithSharp(input);
   } catch {
     throw new AppError("VALIDATION", "errors.upload.corrupt");
   }
@@ -41,4 +38,38 @@ export async function processImageUpload(input: Buffer, prefix: string): Promise
     height: out.info.height,
     sizeBytes: out.data.byteLength,
   };
+}
+
+async function reencodeWithSharp(input: Buffer) {
+  // Loaded only under Node: sharp is a native module that cannot run on Cloudflare Workers.
+  const { default: sharp } = await import("sharp");
+  return sharp(input, { limitInputPixels: 40_000_000 })
+    .rotate() // honour orientation before metadata is dropped
+    .resize({ width: MAX_IMAGE_EDGE, height: MAX_IMAGE_EDGE, fit: "inside", withoutEnlargement: true })
+    .webp({ quality: 82 })
+    .toBuffer({ resolveWithObject: true });
+}
+
+/** The Workers `IMAGES` binding (wrangler.jsonc); only the calls used here. */
+type ImagesBinding = {
+  input(stream: ReadableStream<Uint8Array>): {
+    transform(t: { width: number; height: number; fit: "scale-down" }): {
+      output(o: { format: "image/webp"; quality: number }): Promise<{ response(): Response }>;
+    };
+  };
+  info(stream: ReadableStream<Uint8Array>): Promise<{ width?: number; height?: number }>;
+};
+
+/** Cloudflare Images applies EXIF orientation and WebP output carries no metadata, matching the sharp path. */
+async function reencodeOnCloudflare(input: Buffer) {
+  const images = (getCloudflareContext().env as unknown as { IMAGES: ImagesBinding }).IMAGES;
+  const stream = () => new Blob([new Uint8Array(input)]).stream();
+  const result = await images
+    .input(stream())
+    .transform({ width: MAX_IMAGE_EDGE, height: MAX_IMAGE_EDGE, fit: "scale-down" })
+    .output({ format: "image/webp", quality: 82 });
+  const data = Buffer.from(await result.response().arrayBuffer());
+  const info = await images.info(new Blob([new Uint8Array(data)]).stream());
+  if (!info.width || !info.height) throw new Error("no dimensions");
+  return { data, info: { width: info.width, height: info.height } };
 }

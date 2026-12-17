@@ -112,6 +112,21 @@ src/
 - **Money** is stored in integer paise; totals are computed only on the server.
 - **Files** are re-encoded (EXIF stripped), stored privately, and served through an authorising route.
 
+## Deployment (Cloudflare Workers)
+
+Runs on Workers through OpenNext (`wrangler.jsonc`, `open-next.config.ts`; `worker.ts` adds the cron jobs). Needs the
+Workers Paid plan (bundle size) and an R2 bucket `technentium-cache` (`npx wrangler r2 bucket create technentium-cache`).
+
+1. Workers & Pages → Create → Import a repository → this repo. Build command `npm run cf:build`, deploy command
+   `npx opennextjs-cloudflare deploy`.
+2. Variables (Settings → Build → Variables **and** Settings → Variables and Secrets): everything from `.env.example`,
+   plus `DATABASE_URL` (Supabase transaction pooler) and `DIRECT_DATABASE_URL` (session pooler, for migrations).
+   `STORAGE_DRIVER` must be `s3` or `supabase` (Workers have no disk).
+3. Point `APP_URL`, the Supabase redirect URL and the Send SMS hook at the Workers URL or custom domain.
+
+Images are re-encoded by the Cloudflare Images binding on Workers (sharp under Node). Build on Linux (Workers Builds);
+OpenNext doesn't support Windows builds.
+
 ## Deployment (Vercel)
 
 1. Create the Supabase project (see "Supabase setup") and an S3-compatible bucket (e.g. Cloudflare R2).

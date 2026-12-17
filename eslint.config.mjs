@@ -12,6 +12,10 @@ const eslintConfig = defineConfig([
     "out/**",
     "build/**",
     "next-env.d.ts",
+    // Cloudflare build output and its wrapper (worker.ts imports the generated worker).
+    ".open-next/**",
+    ".wrangler/**",
+    "worker.ts",
   ]),
 ]);
 

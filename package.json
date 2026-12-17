@@ -20,20 +20,24 @@
     "db:seed": "prisma db seed",
     "db:dev": "prisma dev --name technentium --detach",
     "postinstall": "prisma generate",
+    "cf:build": "prisma migrate deploy && SEED_MODE=deploy tsx prisma/seed.ts && npm run cf:prisma && opennextjs-cloudflare build",
+    "cf:prisma": "node -e \"const fs=require('fs'),f='prisma/schema.prisma';fs.writeFileSync(f,fs.readFileSync(f,'utf8').replace(/runtime *= *.nodejs./,'runtime  = '+JSON.stringify('cloudflare')))\"",
     "vercel-build": "prisma generate && prisma migrate deploy && SEED_MODE=deploy tsx prisma/seed.ts && next build"
   },
   "dependencies": {
     "@aws-sdk/client-s3": "^3.1159.0",
     "@aws-sdk/s3-request-presigner": "^3.1159.0",
+    "@opennextjs/cloudflare": "^1.21.1",
     "@prisma/adapter-pg": "^7.10.1",
     "@prisma/client": "^7.10.1",
     "@supabase/ssr": "^0.12.7",
     "@supabase/supabase-js": "^2.118.0",
+    "@vercel/speed-insights": "^2.1.1",
     "class-variance-authority": "^0.7.1",
     "clsx": "^2.1.1",
     "file-type": "^22.2.0",
     "lucide-react": "^1.64.0",
-    "next": "16.4.3",
+    "next": "16.5.3",
     "nodemailer": "^10.3.0",
     "pg": "^8.23.1",
     "react": "19.3.0",
@@ -57,18 +61,20 @@
     "@vitest/coverage-v8": "^5.0.5",
     "dotenv": "^18.0.9",
     "eslint": "^9",
-    "eslint-config-next": "16.4.3",
+    "eslint-config-next": "16.5.3",
     "prettier": "^3.9.10",
     "prisma": "^7.10.1",
     "tailwindcss": "^4",
     "tsx": "^4.23.15",
     "typescript": "^5",
-    "vitest": "^5.0.5"
+    "vitest": "^5.0.5",
+    "wrangler": "^4.175.0"
   },
   "allowScripts": {
     "@prisma/engines@7.10.1": true,
     "esbuild@0.28.2": true,
     "prisma@7.10.1": true,
-    "unrs-resolver@1.12.2": true
+    "unrs-resolver@1.12.2": true,
+    "workerd@1.20261210.1": true
   }
 }

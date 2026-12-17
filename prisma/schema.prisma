@@ -5,6 +5,9 @@
 generator client {
   provider = "prisma-client"
   output   = "../src/generated/prisma"
+  // `npm run cf:build` switches this to "cloudflare" (Workers forbid compiling WebAssembly at runtime; that
+  // client can't load under plain Node, so dev, tests and the seed keep "nodejs").
+  runtime  = "nodejs"
 }
 
 datasource db {

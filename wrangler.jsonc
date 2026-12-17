@@ -1,0 +1,25 @@
+{
+  "$schema": "node_modules/wrangler/config-schema.json",
+  "name": "technentium",
+  // Wraps the OpenNext worker to add the daily cron jobs (see worker.ts).
+  "main": "worker.ts",
+  "compatibility_date": "2026-12-01",
+  "compatibility_flags": ["nodejs_compat", "global_fetch_strictly_public"],
+  "assets": { "directory": ".open-next/assets", "binding": "ASSETS" },
+  "services": [{ "binding": "WORKER_SELF_REFERENCE", "service": "technentium" }],
+  // Run next to the database (Supabase, eu-west) rather than next to each visitor.
+  "placement": { "mode": "smart" },
+  "observability": { "enabled": true },
+  "images": { "binding": "IMAGES" },
+  // Next "use cache" data, revalidation queue and tags (updateTag after admin changes).
+  "r2_buckets": [{ "binding": "NEXT_INC_CACHE_R2_BUCKET", "bucket_name": "technentium-cache" }],
+  "durable_objects": {
+    "bindings": [
+      { "name": "NEXT_CACHE_DO_QUEUE", "class_name": "DOQueueHandler" },
+      { "name": "NEXT_TAG_CACHE_DO_SHARDED", "class_name": "DOShardedTagCache" }
+    ]
+  },
+  "migrations": [{ "tag": "v1", "new_sqlite_classes": ["DOQueueHandler", "DOShardedTagCache"] }],
+  // Same schedule as the old vercel.json (UTC).
+  "triggers": { "crons": ["0 3 * * *", "30 3 * * *"] }
+}
